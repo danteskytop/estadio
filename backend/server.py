@@ -1,81 +1,39 @@
-from fastapi import FastAPI, APIRouter
 from dotenv import load_dotenv
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).parent
+load_dotenv(ROOT_DIR / '.env')
+
+from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, Depends
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
-from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from pydantic import BaseModel, Field, ConfigDict, EmailStr
+from typing import List, Optional
 import uuid
-from datetime import datetime, timezone
-
-
-ROOT_DIR = Path(__file__).parent
-load_dotenv(ROOT_DIR / '.env')
+from datetime import datetime, timezone, timedelta
+import bcrypt
+import jwt
+from bson import ObjectId
 
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
+# JWT Configuration
+JWT_ALGORITHM = "HS256"
+JWT_SECRET = os.environ.get("JWT_SECRET", "parking-system-secret-key-change-in-production-12345678")
+
+# Parking Configuration
+PARKING_CAPACITY = 1500
+
+# Create the main app
 app = FastAPI()
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
-
-
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-
-class StatusCheckCreate(BaseModel):
-    client_name: str
-
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
-
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
-
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
-
-# Include the router in the main app
-app.include_router(api_router)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 # Configure logging
 logging.basicConfig(
@@ -83,6 +41,421 @@ logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
+
+# ============== MODELS ==============
+
+class UserCreate(BaseModel):
+    email: EmailStr
+    password: str
+    name: str
+    role: str = "guard"
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
+class UserResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str
+    email: str
+    name: str
+    role: str
+
+class TicketCreate(BaseModel):
+    full_name: str
+    license_plate: str
+
+class TicketResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str
+    full_name: str
+    license_plate: str
+    status: str  # active, used, invalid
+    payment_status: str  # pending, completed, failed
+    created_at: str
+    used_at: Optional[str] = None
+
+class ParkingStatus(BaseModel):
+    capacity: int
+    occupied: int
+    available: int
+    is_closed: bool
+
+class ActivityLogEntry(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str
+    ticket_id: str
+    full_name: str
+    license_plate: str
+    action: str
+    timestamp: str
+    guard_name: Optional[str] = None
+
+# ============== PASSWORD HASHING ==============
+
+def hash_password(password: str) -> str:
+    salt = bcrypt.gensalt()
+    hashed = bcrypt.hashpw(password.encode("utf-8"), salt)
+    return hashed.decode("utf-8")
+
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
+
+# ============== JWT TOKENS ==============
+
+def create_access_token(user_id: str, email: str, role: str) -> str:
+    payload = {
+        "sub": user_id,
+        "email": email,
+        "role": role,
+        "exp": datetime.now(timezone.utc) + timedelta(hours=24),
+        "type": "access"
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+async def get_current_user(request: Request) -> dict:
+    token = request.cookies.get("access_token")
+    if not token:
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            token = auth_header[7:]
+    if not token:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        if payload.get("type") != "access":
+            raise HTTPException(status_code=401, detail="Invalid token type")
+        user = await db.users.find_one({"_id": ObjectId(payload["sub"])})
+        if not user:
+            raise HTTPException(status_code=401, detail="User not found")
+        return {
+            "id": str(user["_id"]),
+            "email": user["email"],
+            "name": user["name"],
+            "role": user["role"]
+        }
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expired")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+# ============== AUTH ENDPOINTS ==============
+
+@api_router.post("/auth/login")
+async def login(credentials: UserLogin, response: Response):
+    email = credentials.email.lower()
+    user = await db.users.find_one({"email": email})
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    if not verify_password(credentials.password, user["password_hash"]):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    
+    access_token = create_access_token(str(user["_id"]), user["email"], user["role"])
+    response.set_cookie(
+        key="access_token",
+        value=access_token,
+        httponly=True,
+        secure=False,
+        samesite="lax",
+        max_age=86400,
+        path="/"
+    )
+    return {
+        "id": str(user["_id"]),
+        "email": user["email"],
+        "name": user["name"],
+        "role": user["role"]
+    }
+
+@api_router.get("/auth/me")
+async def get_me(request: Request):
+    user = await get_current_user(request)
+    return user
+
+@api_router.post("/auth/logout")
+async def logout(response: Response):
+    response.delete_cookie("access_token", path="/")
+    return {"message": "Logged out successfully"}
+
+# ============== TICKET ENDPOINTS ==============
+
+@api_router.post("/tickets", response_model=TicketResponse)
+async def create_ticket(ticket: TicketCreate):
+    # Check if parking is closed
+    settings = await db.parking_settings.find_one({})
+    if settings and settings.get("is_closed", False):
+        raise HTTPException(status_code=400, detail="Parking is currently closed for new registrations")
+    
+    # Check capacity
+    occupied = await db.tickets.count_documents({"status": "used"})
+    if occupied >= PARKING_CAPACITY:
+        raise HTTPException(status_code=400, detail="Parking is full")
+    
+    ticket_id = str(uuid.uuid4())
+    now = datetime.now(timezone.utc)
+    
+    ticket_doc = {
+        "id": ticket_id,
+        "full_name": ticket.full_name,
+        "license_plate": ticket.license_plate.upper(),
+        "status": "active",
+        "payment_status": "pending",
+        "created_at": now.isoformat(),
+        "used_at": None
+    }
+    
+    await db.tickets.insert_one(ticket_doc)
+    return TicketResponse(**ticket_doc)
+
+@api_router.post("/tickets/{ticket_id}/pay")
+async def process_payment(ticket_id: str):
+    ticket = await db.tickets.find_one({"id": ticket_id}, {"_id": 0})
+    if not ticket:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    
+    if ticket["payment_status"] == "completed":
+        raise HTTPException(status_code=400, detail="Payment already completed")
+    
+    await db.tickets.update_one(
+        {"id": ticket_id},
+        {"$set": {"payment_status": "completed"}}
+    )
+    
+    updated_ticket = await db.tickets.find_one({"id": ticket_id}, {"_id": 0})
+    return TicketResponse(**updated_ticket)
+
+@api_router.get("/tickets/{ticket_id}", response_model=TicketResponse)
+async def get_ticket(ticket_id: str):
+    ticket = await db.tickets.find_one({"id": ticket_id}, {"_id": 0})
+    if not ticket:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    return TicketResponse(**ticket)
+
+@api_router.post("/tickets/{ticket_id}/verify")
+async def verify_ticket(ticket_id: str, request: Request):
+    user = await get_current_user(request)
+    if user["role"] not in ["guard", "admin"]:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    ticket = await db.tickets.find_one({"id": ticket_id}, {"_id": 0})
+    if not ticket:
+        return {
+            "valid": False,
+            "status": "invalid",
+            "message": "Ticket not found"
+        }
+    
+    if ticket["status"] == "used":
+        return {
+            "valid": False,
+            "status": "already_used",
+            "message": "This QR code has already been used",
+            "ticket": TicketResponse(**ticket).model_dump()
+        }
+    
+    if ticket["payment_status"] != "completed":
+        return {
+            "valid": False,
+            "status": "unpaid",
+            "message": "Payment not completed",
+            "ticket": TicketResponse(**ticket).model_dump()
+        }
+    
+    # Check capacity
+    settings = await db.parking_settings.find_one({})
+    if settings and settings.get("is_closed", False):
+        return {
+            "valid": False,
+            "status": "parking_closed",
+            "message": "Parking is currently closed",
+            "ticket": TicketResponse(**ticket).model_dump()
+        }
+    
+    occupied = await db.tickets.count_documents({"status": "used"})
+    if occupied >= PARKING_CAPACITY:
+        return {
+            "valid": False,
+            "status": "parking_full",
+            "message": "Parking is full",
+            "ticket": TicketResponse(**ticket).model_dump()
+        }
+    
+    return {
+        "valid": True,
+        "status": "valid",
+        "message": "Valid ticket - ready for access",
+        "ticket": TicketResponse(**ticket).model_dump()
+    }
+
+@api_router.post("/tickets/{ticket_id}/allow-access")
+async def allow_access(ticket_id: str, request: Request):
+    user = await get_current_user(request)
+    if user["role"] not in ["guard", "admin"]:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    ticket = await db.tickets.find_one({"id": ticket_id}, {"_id": 0})
+    if not ticket:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    
+    if ticket["status"] == "used":
+        raise HTTPException(status_code=400, detail="Ticket already used")
+    
+    if ticket["payment_status"] != "completed":
+        raise HTTPException(status_code=400, detail="Payment not completed")
+    
+    now = datetime.now(timezone.utc)
+    await db.tickets.update_one(
+        {"id": ticket_id},
+        {"$set": {"status": "used", "used_at": now.isoformat()}}
+    )
+    
+    # Log the activity
+    log_entry = {
+        "id": str(uuid.uuid4()),
+        "ticket_id": ticket_id,
+        "full_name": ticket["full_name"],
+        "license_plate": ticket["license_plate"],
+        "action": "entry",
+        "timestamp": now.isoformat(),
+        "guard_name": user["name"]
+    }
+    await db.activity_logs.insert_one(log_entry)
+    
+    updated_ticket = await db.tickets.find_one({"id": ticket_id}, {"_id": 0})
+    return {
+        "success": True,
+        "message": "Access granted",
+        "ticket": TicketResponse(**updated_ticket).model_dump()
+    }
+
+# ============== PARKING ENDPOINTS ==============
+
+@api_router.get("/parking/status", response_model=ParkingStatus)
+async def get_parking_status():
+    occupied = await db.tickets.count_documents({"status": "used"})
+    settings = await db.parking_settings.find_one({})
+    is_closed = settings.get("is_closed", False) if settings else False
+    
+    return ParkingStatus(
+        capacity=PARKING_CAPACITY,
+        occupied=occupied,
+        available=PARKING_CAPACITY - occupied,
+        is_closed=is_closed
+    )
+
+@api_router.post("/parking/toggle")
+async def toggle_parking(request: Request):
+    user = await get_current_user(request)
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    settings = await db.parking_settings.find_one({})
+    current_status = settings.get("is_closed", False) if settings else False
+    new_status = not current_status
+    
+    await db.parking_settings.update_one(
+        {},
+        {"$set": {"is_closed": new_status}},
+        upsert=True
+    )
+    
+    return {"is_closed": new_status, "message": f"Parking {'closed' if new_status else 'opened'}"}
+
+# ============== ADMIN ENDPOINTS ==============
+
+@api_router.get("/admin/stats")
+async def get_admin_stats(request: Request):
+    user = await get_current_user(request)
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    total_tickets = await db.tickets.count_documents({})
+    active_tickets = await db.tickets.count_documents({"status": "active", "payment_status": "completed"})
+    used_tickets = await db.tickets.count_documents({"status": "used"})
+    pending_payment = await db.tickets.count_documents({"payment_status": "pending"})
+    
+    return {
+        "capacity": PARKING_CAPACITY,
+        "occupied": used_tickets,
+        "available": PARKING_CAPACITY - used_tickets,
+        "total_tickets": total_tickets,
+        "active_tickets": active_tickets,
+        "used_tickets": used_tickets,
+        "pending_payment": pending_payment
+    }
+
+@api_router.get("/admin/logs", response_model=List[ActivityLogEntry])
+async def get_activity_logs(request: Request, limit: int = 50):
+    user = await get_current_user(request)
+    if user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    logs = await db.activity_logs.find({}, {"_id": 0}).sort("timestamp", -1).limit(limit).to_list(limit)
+    return [ActivityLogEntry(**log) for log in logs]
+
+# ============== ROOT ENDPOINT ==============
+
+@api_router.get("/")
+async def root():
+    return {"message": "Parking Access Control API"}
+
+# Include the router in the main app
+app.include_router(api_router)
+
+# CORS Configuration
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# ============== STARTUP EVENTS ==============
+
+@app.on_event("startup")
+async def startup_event():
+    # Create indexes
+    await db.users.create_index("email", unique=True)
+    await db.tickets.create_index("id", unique=True)
+    await db.activity_logs.create_index("timestamp")
+    
+    # Seed admin and guard users
+    admin_email = os.environ.get("ADMIN_EMAIL", "admin@parking.com")
+    admin_password = os.environ.get("ADMIN_PASSWORD", "admin123")
+    guard_email = os.environ.get("GUARD_EMAIL", "guard@parking.com")
+    guard_password = os.environ.get("GUARD_PASSWORD", "guard123")
+    
+    # Seed admin
+    existing_admin = await db.users.find_one({"email": admin_email})
+    if not existing_admin:
+        await db.users.insert_one({
+            "email": admin_email,
+            "password_hash": hash_password(admin_password),
+            "name": "Admin User",
+            "role": "admin",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
+        logger.info(f"Admin user created: {admin_email}")
+    
+    # Seed guard
+    existing_guard = await db.users.find_one({"email": guard_email})
+    if not existing_guard:
+        await db.users.insert_one({
+            "email": guard_email,
+            "password_hash": hash_password(guard_password),
+            "name": "Security Guard",
+            "role": "guard",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
+        logger.info(f"Guard user created: {guard_email}")
+    
+    # Initialize parking settings
+    settings = await db.parking_settings.find_one({})
+    if not settings:
+        await db.parking_settings.insert_one({"is_closed": False})
+    
+    logger.info("Startup complete")
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
