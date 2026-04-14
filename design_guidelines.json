@@ -1,0 +1,148 @@
+{
+  "theme_archetype": {
+    "name": "Swiss & High-Contrast (Archetype 4) mixed with Soft Utility",
+    "mode": "Light",
+    "vibe": "Authority, Clarity, Truth, Premium Utility",
+    "domain": "Smart Parking & Access Control"
+  },
+  "colors": {
+    "background": {
+      "primary": "#FFFFFF",
+      "secondary": "#F8FAFC",
+      "tertiary": "#F1F5F9"
+    },
+    "text": {
+      "primary": "#0F172A",
+      "secondary": "#475569",
+      "tertiary": "#94A3B8"
+    },
+    "brand": {
+      "primary": "#2563EB",
+      "primary_hover": "#1D4ED8",
+      "primary_active": "#1E40AF"
+    },
+    "functional": {
+      "success": "#16A34A",
+      "success_bg": "#DCFCE7",
+      "error": "#DC2626",
+      "error_bg": "#FEE2E2",
+      "warning": "#F59E0B",
+      "warning_bg": "#FEF3C7"
+    },
+    "surface": {
+      "card": "#FFFFFF",
+      "border": "#E2E8F0"
+    }
+  },
+  "typography": {
+    "fonts": {
+      "heading": "Outfit, sans-serif",
+      "body": "IBM Plex Sans, sans-serif",
+      "mono": "JetBrains Mono, monospace"
+    },
+    "scales": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tight font-black",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight font-bold",
+      "h3": "text-xl sm:text-2xl tracking-tight font-semibold",
+      "body_lg": "text-lg sm:text-xl leading-relaxed",
+      "body": "text-base leading-relaxed",
+      "small": "text-sm text-slate-500",
+      "overline": "text-xs font-bold uppercase tracking-[0.2em] text-slate-500"
+    }
+  },
+  "spacing_and_layout": {
+    "philosophy": "Generous Spacing (2-3x typical) for Driver flows; Tight Data Grids for Admin.",
+    "container_padding": "p-6 md:p-8",
+    "gap_standard": "gap-6",
+    "gap_large": "gap-12",
+    "radius": "rounded-lg"
+  },
+  "surfaces_and_borders": {
+    "dashboard_cards": "Flat background, 1px subtle border (border-slate-200), NO shadow.",
+    "driver_qr_ticket": "Crystal Glassmorphism: bg-white/70 backdrop-blur-xl border border-white/40 shadow-[0_8px_32px_rgba(0,0,0,0.12)] (requires image background).",
+    "inputs": "1px solid border-slate-300, focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-blue-600 text-white hover:bg-blue-700 font-semibold py-3 px-6 rounded-lg transition-colors duration-200",
+      "secondary": "bg-slate-100 text-slate-900 hover:bg-slate-200 font-semibold py-3 px-6 rounded-lg transition-colors duration-200",
+      "danger": "bg-red-600 text-white hover:bg-red-700 font-semibold py-3 px-6 rounded-lg transition-colors duration-200",
+      "success": "bg-green-600 text-white hover:bg-green-700 font-semibold py-3 px-6 rounded-lg transition-colors duration-200"
+    },
+    "inputs": {
+      "text": "w-full border border-slate-300 rounded-lg px-4 py-3 text-base text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500",
+      "license_plate": "w-full border border-slate-300 rounded-lg px-4 py-4 text-2xl font-mono text-center uppercase tracking-widest text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+    },
+    "badges": {
+      "status": "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium uppercase tracking-wider"
+    }
+  },
+  "media_urls": {
+    "hero_background": {
+      "url": "https://images.unsplash.com/photo-1759306840045-6ed06edd8efe?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2MjJ8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBwYXJraW5nJTIwZ2FyYWdlJTIwbGluZXMlMjBhcmNoaXRlY3R1cmV8ZW58MHx8fHwxNzc2MjA2NzI1fDA&ixlib=rb-4.1.0&q=85",
+      "description": "Architectural lines of a modern parking garage. Use for the split-screen driver registration page background.",
+      "category": "background"
+    },
+    "guard_avatar": {
+      "url": "https://images.unsplash.com/photo-1628620753194-d4f0064a54f7?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2MDV8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBzZWN1cml0eSUyMGd1YXJkJTIwcG9ydHJhaXR8ZW58MHx8fHwxNzc2MjA2NzIwfDA&ixlib=rb-4.1.0&q=85",
+      "description": "Modern security guard portrait. Use in the guard dashboard top nav or profile section.",
+      "category": "avatar"
+    }
+  },
+  "animations": {
+    "page_transitions": {
+      "type": "fade",
+      "duration": "0.3s"
+    },
+    "qr_scanner": {
+      "description": "A vertical green or blue line that continuously moves up and down over the video feed viewport.",
+      "css": "animate-[scan_2s_ease-in-out_infinite]"
+    },
+    "success_check": {
+      "description": "SVG path drawing animation for successful payment."
+    }
+  },
+  "page_structures": {
+    "driver_flow": {
+      "registration": {
+        "layout": "Split screen desktop: Left 50% is `hero_background` image with `bg-blue-900/40` overlay and bold brand text. Right 50% is the registration form.",
+        "mobile_layout": "Stack layout. Image hidden or reduced to small header. Form takes prominence."
+      },
+      "payment": {
+        "layout": "Centered card layout. Soft utility feel. Clean breakdown of charges. 'Simulate Payment' button with loading state.",
+        "interactions": "Button click -> Spinner -> Green Checkmark -> Redirect to QR page."
+      },
+      "qr_confirmation": {
+        "layout": "Immersive. Darker or solid background. The QR code sits in a 'Ticket' card using Glassmorphism or crisp Neumorphism. Prominent 'Download QR' CTA.",
+        "specifics": "Show Name and License Plate prominently below the QR code. Make the License Plate use JetBrains Mono."
+      }
+    },
+    "guard_flow": {
+      "dashboard": {
+        "layout": "Mobile-first, full height. Top area shows current capacity. Center area is a large square viewport (the camera feed). Below are action buttons and recent scan results.",
+        "scanner_ui": "Dark background overlay with a clear square cutout. Add scanner corners (brackets) and the scanning laser animation.",
+        "status_overlay": "On scan: Full screen flash or massive bottom sheet sliding up with Green (Valid) or Red (Invalid/Used). Big 'Allow Access' button."
+      }
+    },
+    "admin_flow": {
+      "dashboard": {
+        "layout": "Classic 'Control Room' grid. Sidebar nav + Main content area. `bg-slate-50` overall.",
+        "metrics_row": "3-4 cards across the top. 'Capacity' (1500 max), 'Occupied', 'Available', 'System Status'. 1px borders, no shadows.",
+        "controls_section": "A card with a massive Toggle switch to 'Open/Close Parking'. Warning styling if closed. If closed, disable new registrations globally.",
+        "activity_log": "A dense table using Shadcn Table. Zebra striping or just clean 1px bottom borders. Columns: Status (Badge), Plate (Mono), Name, Time, Action."
+      }
+    }
+  },
+  "instructions_to_main_agent": [
+    "Install fonts via Google Fonts in index.css: Outfit, IBM Plex Sans, and JetBrains Mono.",
+    "Install `lucide-react` for clean minimal icons.",
+    "Install `qrcode.react` to generate the actual QR code on the frontend for the driver confirmation page.",
+    "Install `html5-qrcode` or `react-qr-reader` for the guard scanner UI.",
+    "Use React Router (`react-router-dom`) to set up paths: `/` (Driver Reg), `/payment`, `/ticket`, `/guard`, `/admin`.",
+    "MOCK GLOBAL STATE: Create a Context API store (e.g., `ParkingContext`) to hold global state across all routes. State must include: `capacity` (1500), `occupied` (default 0), `isClosed` (boolean), `tickets` (array of active/used QR objects with ID, plate, name, status).",
+    "QR Verification Logic: Guard scanning a QR ID should lookup the `tickets` array. If status === 'active', grant access, change status to 'used', and increment `occupied`.",
+    "Admin Dashboard must dynamically read `occupied`, `isClosed` and `tickets` (for Activity Log) from the Context.",
+    "Add test IDs (`data-testid`) to all key buttons and inputs for automated testing.",
+    "For Guard UI, include a 'Simulate Scan' dropdown/button to pick an existing valid/invalid ticket ID to bypass the actual camera check during testing."
+  ]
+}
