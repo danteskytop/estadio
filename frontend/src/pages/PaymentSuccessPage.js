@@ -28,12 +28,12 @@ const PaymentSuccessPage = () => {
     }, [sessionId]);
 
     const pollPaymentStatus = async () => {
-        const maxAttempts = 8;
-        const pollInterval = 2500;
+        const maxAttempts = 15;
+        const pollInterval = 3000;
 
         if (pollingRef.current >= maxAttempts) {
             setStatus('failed');
-            setError('Tiempo de espera agotado. Verifique su correo para la confirmación.');
+            setError('Tiempo de espera agotado. Su pago puede haber sido procesado. Verifique su ticket.');
             return;
         }
 
@@ -41,7 +41,7 @@ const PaymentSuccessPage = () => {
             const response = await axios.get(`${API}/checkout/status/${sessionId}`);
             const data = response.data;
 
-            if (data.payment_status === 'paid') {
+            if (data.payment_status === 'paid' || data.payment_status === 'completed') {
                 if (!processedRef.current) {
                     processedRef.current = true;
                     setStatus('success');

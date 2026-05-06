@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -19,14 +19,16 @@ const LoginPage = () => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
-    // If already logged in, redirect
-    if (user) {
-        if (user.role === 'admin') {
-            navigate('/admin');
-        } else {
-            navigate('/guard');
+    // If already logged in, redirect via useEffect
+    useEffect(() => {
+        if (user) {
+            if (user.role === 'admin') {
+                navigate('/admin');
+            } else {
+                navigate('/guard');
+            }
         }
-    }
+    }, [user, navigate]);
 
     const formatApiError = (detail) => {
         if (detail == null) return "Algo salió mal. Por favor, inténtelo de nuevo.";

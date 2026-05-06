@@ -295,47 +295,82 @@ async def create_checkout_session(req: CreateCheckoutRequest, http_request: Requ
 
 @api_router.get("/checkout/status/{session_id}")
 async def get_checkout_status(session_id: str, http_request: Request):
-    # Initialize Stripe
-    host_url = str(http_request.base_url)
-    webhook_url = f"{host_url}api/webhook/stripe"
-    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
-    
-    checkout_status: CheckoutStatusResponse = await stripe_checkout.get_checkout_status(session_id)
-    
-    # Find the transaction
+    # First check local payment_transactions (webhook updates this)
     transaction = await db.payment_transactions.find_one({"session_id": session_id}, {"_id": 0})
     
-    if transaction and checkout_status.payment_status == "paid":
-        # Only update if not already processed
-        if transaction["payment_status"] != "completed":
+    if not transaction:
+        raise HTTPException(status_code=404, detail="Sesión de pago no encontrada")
+    
+    # If already completed locally (via webhook), return immediately
+    if transaction["payment_status"] == "completed":
+        return {
+            "status": "complete",
+            "payment_status": "paid",
+            "amount_total": int(transaction["amount"] * 100),
+            "currency": transaction["currency"],
+            "metadata": transaction.get("metadata", {}),
+            "ticket_id": transaction["ticket_id"]
+        }
+    
+    # Try Stripe API as fallback (may fail with proxy key)
+    try:
+        host_url = str(http_request.base_url)
+        webhook_url = f"{host_url}api/webhook/stripe"
+        stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
+        
+        checkout_status: CheckoutStatusResponse = await stripe_checkout.get_checkout_status(session_id)
+        
+        if checkout_status.payment_status == "paid":
+            if transaction["payment_status"] != "completed":
+                await db.payment_transactions.update_one(
+                    {"session_id": session_id},
+                    {"$set": {"payment_status": "completed", "updated_at": datetime.now(timezone.utc).isoformat()}}
+                )
+                await db.tickets.update_one(
+                    {"id": transaction["ticket_id"]},
+                    {"$set": {"payment_status": "completed"}}
+                )
+            return {
+                "status": checkout_status.status,
+                "payment_status": checkout_status.payment_status,
+                "amount_total": checkout_status.amount_total,
+                "currency": checkout_status.currency,
+                "metadata": checkout_status.metadata,
+                "ticket_id": transaction["ticket_id"]
+            }
+        elif checkout_status.status == "expired":
             await db.payment_transactions.update_one(
                 {"session_id": session_id},
-                {"$set": {"payment_status": "completed", "updated_at": datetime.now(timezone.utc).isoformat()}}
+                {"$set": {"payment_status": "expired", "updated_at": datetime.now(timezone.utc).isoformat()}}
             )
-            # Mark ticket as paid
-            await db.tickets.update_one(
-                {"id": transaction["ticket_id"]},
-                {"$set": {"payment_status": "completed"}}
-            )
-    elif transaction and checkout_status.status == "expired":
-        await db.payment_transactions.update_one(
-            {"session_id": session_id},
-            {"$set": {"payment_status": "expired", "updated_at": datetime.now(timezone.utc).isoformat()}}
-        )
+            return {
+                "status": "expired",
+                "payment_status": "unpaid",
+                "amount_total": checkout_status.amount_total,
+                "currency": checkout_status.currency,
+                "metadata": checkout_status.metadata,
+                "ticket_id": transaction["ticket_id"]
+            }
+    except Exception as e:
+        logger.warning(f"Stripe status check fallback failed: {str(e)}")
     
+    # Return current local state (webhook will update it)
     return {
-        "status": checkout_status.status,
-        "payment_status": checkout_status.payment_status,
-        "amount_total": checkout_status.amount_total,
-        "currency": checkout_status.currency,
-        "metadata": checkout_status.metadata,
-        "ticket_id": transaction["ticket_id"] if transaction else None
+        "status": "open",
+        "payment_status": transaction["payment_status"],
+        "amount_total": int(transaction["amount"] * 100),
+        "currency": transaction["currency"],
+        "metadata": transaction.get("metadata", {}),
+        "ticket_id": transaction["ticket_id"]
     }
 
 @api_router.post("/webhook/stripe")
 async def stripe_webhook(request: Request):
     body = await request.body()
     signature = request.headers.get("Stripe-Signature", "")
+    
+    if not body:
+        raise HTTPException(status_code=400, detail="Cuerpo de solicitud vacío")
     
     host_url = str(request.base_url)
     webhook_url = f"{host_url}api/webhook/stripe"
@@ -344,7 +379,7 @@ async def stripe_webhook(request: Request):
     try:
         webhook_response = await stripe_checkout.handle_webhook(body, signature)
         
-        if webhook_response.payment_status == "paid":
+        if hasattr(webhook_response, 'payment_status') and webhook_response.payment_status == "paid":
             session_id = webhook_response.session_id
             transaction = await db.payment_transactions.find_one({"session_id": session_id}, {"_id": 0})
             
@@ -357,12 +392,12 @@ async def stripe_webhook(request: Request):
                     {"id": transaction["ticket_id"]},
                     {"$set": {"payment_status": "completed"}}
                 )
-                logger.info(f"Webhook: Payment completed for ticket {transaction['ticket_id']}")
+                logger.info(f"Webhook: Pago completado para ticket {transaction['ticket_id']}")
         
         return {"status": "ok"}
     except Exception as e:
-        logger.error(f"Webhook error: {str(e)}")
-        return {"status": "error", "message": str(e)}
+        logger.error(f"Error en webhook: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Error procesando webhook: {str(e)}")
 
 @api_router.get("/tickets/{ticket_id}", response_model=TicketResponse)
 async def get_ticket(ticket_id: str):
