@@ -29,7 +29,7 @@ const LoginPage = () => {
     }
 
     const formatApiError = (detail) => {
-        if (detail == null) return "Something went wrong. Please try again.";
+        if (detail == null) return "Algo salió mal. Por favor, inténtelo de nuevo.";
         if (typeof detail === "string") return detail;
         if (Array.isArray(detail)) {
             return detail.map((e) => (e && typeof e.msg === "string" ? e.msg : JSON.stringify(e))).filter(Boolean).join(" ");
@@ -45,7 +45,7 @@ const LoginPage = () => {
 
         try {
             const userData = await login(formData.email, formData.password);
-            toast.success(`Welcome back, ${userData.name}!`);
+            toast.success(`¡Bienvenido de nuevo, ${userData.name}!`);
             
             // Redirect based on role
             if (userData.role === 'admin') {
@@ -73,8 +73,8 @@ const LoginPage = () => {
                         </div>
                         <span className="text-2xl font-bold font-heading text-slate-900">ParkQR</span>
                     </div>
-                    <h1 className="text-2xl font-bold font-heading text-slate-900">Staff Login</h1>
-                    <p className="text-slate-500 mt-1">Access the parking control system</p>
+                    <h1 className="text-2xl font-bold font-heading text-slate-900">Acceso del Personal</h1>
+                    <p className="text-slate-500 mt-1">Acceda al sistema de control de estacionamiento</p>
                 </div>
 
                 <Card className="border-slate-200 shadow-sm">
@@ -83,10 +83,10 @@ const LoginPage = () => {
                             <Shield className="w-6 h-6 text-blue-600" />
                         </div>
                         <CardTitle className="text-center text-xl font-heading">
-                            Secure Access
+                            Acceso Seguro
                         </CardTitle>
                         <CardDescription className="text-center">
-                            Enter your credentials to continue
+                            Ingrese sus credenciales para continuar
                         </CardDescription>
                     </CardHeader>
                     
@@ -101,13 +101,13 @@ const LoginPage = () => {
 
                             <div className="space-y-2">
                                 <Label htmlFor="email" className="text-slate-700">
-                                    Email
+                                    Correo Electrónico
                                 </Label>
                                 <Input
                                     id="email"
                                     type="email"
                                     data-testid="login-email-input"
-                                    placeholder="staff@parking.com"
+                                    placeholder="personal@estacionamiento.com"
                                     value={formData.email}
                                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                                     required
@@ -117,13 +117,13 @@ const LoginPage = () => {
 
                             <div className="space-y-2">
                                 <Label htmlFor="password" className="text-slate-700">
-                                    Password
+                                    Contraseña
                                 </Label>
                                 <Input
                                     id="password"
                                     type="password"
                                     data-testid="login-password-input"
-                                    placeholder="Enter your password"
+                                    placeholder="Ingrese su contraseña"
                                     value={formData.password}
                                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                                     required
@@ -140,20 +140,20 @@ const LoginPage = () => {
                                 {loading ? (
                                     <>
                                         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                                        Signing in...
+                                        Iniciando sesión...
                                     </>
                                 ) : (
-                                    'Sign In'
+                                    'Iniciar Sesión'
                                 )}
                             </Button>
                         </form>
 
                         {/* Demo Credentials */}
                         <div className="mt-6 p-4 bg-slate-50 rounded-lg text-sm">
-                            <p className="font-medium text-slate-700 mb-2">Demo Credentials:</p>
+                            <p className="font-medium text-slate-700 mb-2">Credenciales de Prueba:</p>
                             <div className="space-y-1 text-slate-600">
                                 <p><span className="font-medium">Admin:</span> admin@parking.com / admin123</p>
-                                <p><span className="font-medium">Guard:</span> guard@parking.com / guard123</p>
+                                <p><span className="font-medium">Guardia:</span> guard@parking.com / guard123</p>
                             </div>
                         </div>
                     </CardContent>
@@ -165,7 +165,7 @@ const LoginPage = () => {
                     onClick={() => navigate('/')}
                 >
                     <ArrowLeft className="mr-2 h-4 w-4" />
-                    Back to Registration
+                    Volver al Registro
                 </Button>
             </div>
         </div>

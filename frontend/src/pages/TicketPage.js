@@ -33,8 +33,8 @@ const TicketPage = () => {
                 navigate(`/payment/${ticketId}`);
             }
         } catch (err) {
-            setError('Ticket not found');
-            toast.error('Ticket not found');
+            setError('Ticket no encontrado');
+            toast.error('Ticket no encontrado');
         } finally {
             setLoading(false);
         }
@@ -57,13 +57,13 @@ const TicketPage = () => {
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
             
             const link = document.createElement('a');
-            link.download = `parking-qr-${ticket.license_plate}.png`;
+            link.download = `estacionamiento-qr-${ticket.license_plate}.png`;
             link.href = canvas.toDataURL('image/png');
             link.click();
         };
         
         img.src = 'data:image/svg+xml;base64,' + btoa(svgData);
-        toast.success('QR Code downloaded!');
+        toast.success('¡Código QR descargado!');
     };
 
     if (loading) {
@@ -81,7 +81,7 @@ const TicketPage = () => {
                     <CardContent className="pt-6">
                         <Alert variant="destructive">
                             <XCircle className="h-4 w-4" />
-                            <AlertDescription>{error || 'Ticket not found'}</AlertDescription>
+                            <AlertDescription>{error || 'Ticket no encontrado'}</AlertDescription>
                         </Alert>
                         <Button
                             variant="outline"
@@ -89,7 +89,7 @@ const TicketPage = () => {
                             onClick={() => navigate('/')}
                         >
                             <ArrowLeft className="mr-2 h-4 w-4" />
-                            Back to Registration
+                            Volver al Registro
                         </Button>
                     </CardContent>
                 </Card>
@@ -108,10 +108,10 @@ const TicketPage = () => {
                         <CheckCircle className="w-10 h-10 text-white" />
                     </div>
                     <h1 className="text-2xl font-bold text-white font-heading">
-                        {isUsed ? 'Ticket Used' : 'Payment Successful!'}
+                        {isUsed ? 'Ticket Utilizado' : '¡Pago Exitoso!'}
                     </h1>
                     <p className="text-blue-200 mt-1">
-                        {isUsed ? 'This QR code has already been scanned' : 'Your parking QR code is ready'}
+                        {isUsed ? 'Este código QR ya ha sido escaneado' : 'Su código QR está listo'}
                     </p>
                 </div>
 
@@ -125,11 +125,11 @@ const TicketPage = () => {
                                 className={isUsed ? "bg-slate-200 text-slate-600" : "bg-green-100 text-green-700"}
                                 data-testid="ticket-status-badge"
                             >
-                                {isUsed ? 'Used' : 'Active'}
+                                {isUsed ? 'Usado' : 'Activo'}
                             </Badge>
                             <span className="text-xs text-slate-500 flex items-center gap-1">
                                 <Clock className="w-3 h-3" />
-                                Single use only
+                                Un solo uso
                             </span>
                         </div>
 
@@ -150,7 +150,7 @@ const TicketPage = () => {
                         {isUsed && (
                             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                                 <div className="bg-red-500/90 text-white px-6 py-2 rounded-full font-bold text-lg transform -rotate-12">
-                                    ALREADY USED
+                                    YA UTILIZADO
                                 </div>
                             </div>
                         )}
@@ -160,7 +160,7 @@ const TicketPage = () => {
                             <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
                                 <User className="w-5 h-5 text-slate-500" />
                                 <div>
-                                    <p className="text-xs text-slate-500 uppercase tracking-wider">Name</p>
+                                    <p className="text-xs text-slate-500 uppercase tracking-wider">Nombre</p>
                                     <p className="font-semibold text-slate-900" data-testid="ticket-name">{ticket.full_name}</p>
                                 </div>
                             </div>
@@ -168,7 +168,7 @@ const TicketPage = () => {
                             <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
                                 <Car className="w-5 h-5 text-slate-500" />
                                 <div>
-                                    <p className="text-xs text-slate-500 uppercase tracking-wider">License Plate</p>
+                                    <p className="text-xs text-slate-500 uppercase tracking-wider">Placa</p>
                                     <p className="font-mono text-xl font-bold tracking-widest text-slate-900" data-testid="ticket-plate">
                                         {ticket.license_plate}
                                     </p>
@@ -184,7 +184,7 @@ const TicketPage = () => {
                                 className="w-full mt-6 h-12 bg-blue-600 hover:bg-blue-700 font-semibold"
                             >
                                 <Download className="mr-2 h-5 w-5" />
-                                Download QR Code
+                                Descargar Código QR
                             </Button>
                         )}
                     </CardContent>
@@ -192,9 +192,9 @@ const TicketPage = () => {
 
                 {/* Instructions */}
                 <div className="mt-6 text-center text-sm text-blue-200">
-                    <p className="font-medium">How to use:</p>
+                    <p className="font-medium">Cómo usar:</p>
                     <p className="mt-1 text-blue-300">
-                        Show this QR code to the security guard at the parking entrance
+                        Muestre este código QR al guardia de seguridad en la entrada del estacionamiento
                     </p>
                 </div>
 
@@ -204,7 +204,7 @@ const TicketPage = () => {
                     onClick={() => navigate('/')}
                 >
                     <ArrowLeft className="mr-2 h-4 w-4" />
-                    Register Another Vehicle
+                    Registrar Otro Vehículo
                 </Button>
             </div>
         </div>

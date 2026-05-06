@@ -90,7 +90,7 @@ const GuardDashboard = () => {
             setScanResult({
                 valid: false,
                 status: 'error',
-                message: error.response?.data?.detail || 'Error verifying ticket'
+                message: error.response?.data?.detail || 'Error al verificar el ticket'
             });
         } finally {
             setLoading(false);
@@ -113,14 +113,14 @@ const GuardDashboard = () => {
                 {},
                 { withCredentials: true }
             );
-            toast.success('Access granted!');
+            toast.success('¡Acceso concedido!');
             refreshStatus();
             setScanResult({
                 ...scanResult,
                 accessGranted: true
             });
         } catch (error) {
-            toast.error(error.response?.data?.detail || 'Failed to grant access');
+            toast.error(error.response?.data?.detail || 'Error al conceder acceso');
         } finally {
             setLoading(false);
         }
@@ -163,7 +163,7 @@ const GuardDashboard = () => {
                             <QrCode className="w-6 h-6" />
                         </div>
                         <div>
-                            <h1 className="font-bold font-heading">Guard Panel</h1>
+                            <h1 className="font-bold font-heading">Panel del Guardia</h1>
                             <p className="text-xs text-slate-400">{user?.name}</p>
                         </div>
                     </div>
@@ -187,7 +187,7 @@ const GuardDashboard = () => {
                             <div className="flex items-center gap-3">
                                 <ParkingCircle className="w-8 h-8 text-blue-400" />
                                 <div>
-                                    <p className="text-sm text-slate-400">Available Spaces</p>
+                                    <p className="text-sm text-slate-400">Espacios Disponibles</p>
                                     <p className="text-2xl font-bold text-white" data-testid="guard-available-spaces">
                                         {parkingStatus.available}
                                         <span className="text-sm text-slate-500 font-normal"> / {parkingStatus.capacity}</span>
@@ -199,7 +199,7 @@ const GuardDashboard = () => {
                                 className={parkingStatus.is_closed ? "bg-red-600" : "bg-green-600"}
                                 data-testid="guard-parking-status-badge"
                             >
-                                {parkingStatus.is_closed ? 'CLOSED' : 'OPEN'}
+                                {parkingStatus.is_closed ? 'CERRADO' : 'ABIERTO'}
                             </Badge>
                         </div>
                     </CardContent>
@@ -234,7 +234,7 @@ const GuardDashboard = () => {
                                         data-testid="stop-scanner-btn"
                                     >
                                         <X className="w-4 h-4 mr-2" />
-                                        Stop Scanner
+                                        Detener Escáner
                                     </Button>
                                 </div>
                             ) : (
@@ -245,7 +245,7 @@ const GuardDashboard = () => {
                                         data-testid="start-scanner-btn"
                                     >
                                         <Camera className="w-12 h-12" />
-                                        <span className="text-lg font-semibold">Scan QR Code</span>
+                                        <span className="text-lg font-semibold">Escanear Código QR</span>
                                     </Button>
 
                                     <div className="relative">
@@ -253,13 +253,13 @@ const GuardDashboard = () => {
                                             <div className="w-full border-t border-slate-600" />
                                         </div>
                                         <div className="relative flex justify-center text-sm">
-                                            <span className="px-2 bg-slate-800 text-slate-400">or enter manually</span>
+                                            <span className="px-2 bg-slate-800 text-slate-400">o ingresar manualmente</span>
                                         </div>
                                     </div>
 
                                     <div className="flex gap-2">
                                         <Input
-                                            placeholder="Enter ticket ID"
+                                            placeholder="Ingresar ID del ticket"
                                             value={manualTicketId}
                                             onChange={(e) => setManualTicketId(e.target.value)}
                                             className="bg-slate-700 border-slate-600 text-white placeholder:text-slate-400"
@@ -271,7 +271,7 @@ const GuardDashboard = () => {
                                             className="bg-slate-600 hover:bg-slate-500"
                                             data-testid="manual-verify-btn"
                                         >
-                                            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Verify'}
+                                            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Verificar'}
                                         </Button>
                                     </div>
                                 </div>
@@ -293,7 +293,7 @@ const GuardDashboard = () => {
                                     )}
                                 </div>
                                 <h2 className="text-2xl font-bold font-heading" data-testid="scan-status-title">
-                                    {scanResult.accessGranted ? 'Access Granted' : scanResult.message}
+                                    {scanResult.accessGranted ? 'Acceso Concedido' : scanResult.message}
                                 </h2>
                             </div>
 
@@ -302,14 +302,14 @@ const GuardDashboard = () => {
                                     <div className="flex items-center gap-3">
                                         <User className="w-5 h-5 opacity-70" />
                                         <div>
-                                            <p className="text-xs opacity-70 uppercase">Name</p>
+                                            <p className="text-xs opacity-70 uppercase">Nombre</p>
                                             <p className="font-semibold" data-testid="result-name">{scanResult.ticket.full_name}</p>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-3">
                                         <Car className="w-5 h-5 opacity-70" />
                                         <div>
-                                            <p className="text-xs opacity-70 uppercase">License Plate</p>
+                                            <p className="text-xs opacity-70 uppercase">Placa</p>
                                             <p className="font-mono text-xl font-bold tracking-widest" data-testid="result-plate">
                                                 {scanResult.ticket.license_plate}
                                             </p>
@@ -331,7 +331,7 @@ const GuardDashboard = () => {
                                         ) : (
                                             <CheckCircle className="w-5 h-5 mr-2" />
                                         )}
-                                        Allow Access
+                                        Permitir Acceso
                                     </Button>
                                 )}
                                 
@@ -342,7 +342,7 @@ const GuardDashboard = () => {
                                     data-testid="scan-another-btn"
                                 >
                                     <QrCode className="w-4 h-4 mr-2" />
-                                    Scan Another
+                                    Escanear Otro
                                 </Button>
                             </div>
                         </CardContent>

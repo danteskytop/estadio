@@ -7,6 +7,7 @@ import { Toaster } from "./components/ui/sonner";
 // Pages
 import RegistrationPage from "./pages/RegistrationPage";
 import PaymentPage from "./pages/PaymentPage";
+import PaymentSuccessPage from "./pages/PaymentSuccessPage";
 import TicketPage from "./pages/TicketPage";
 import LoginPage from "./pages/LoginPage";
 import GuardDashboard from "./pages/GuardDashboard";
@@ -41,6 +42,7 @@ function AppRoutes() {
             {/* Public Routes - Driver Flow */}
             <Route path="/" element={<RegistrationPage />} />
             <Route path="/payment/:ticketId" element={<PaymentPage />} />
+            <Route path="/payment-success" element={<PaymentSuccessPage />} />
             <Route path="/ticket/:ticketId" element={<TicketPage />} />
             
             {/* Auth Routes */}

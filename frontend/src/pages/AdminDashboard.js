@@ -56,11 +56,11 @@ const AdminDashboard = () => {
                 {},
                 { withCredentials: true }
             );
-            toast.success(response.data.message);
+            toast.success(response.data.is_closed ? 'Estacionamiento cerrado' : 'Estacionamiento abierto');
             refreshStatus();
             fetchData();
         } catch (error) {
-            toast.error('Failed to toggle parking status');
+            toast.error('Error al cambiar el estado del estacionamiento');
         } finally {
             setToggling(false);
         }
@@ -73,7 +73,7 @@ const AdminDashboard = () => {
 
     const formatTime = (isoString) => {
         const date = new Date(isoString);
-        return date.toLocaleTimeString('en-US', { 
+        return date.toLocaleTimeString('es-ES', { 
             hour: '2-digit', 
             minute: '2-digit',
             hour12: true 
@@ -82,7 +82,7 @@ const AdminDashboard = () => {
 
     const formatDate = (isoString) => {
         const date = new Date(isoString);
-        return date.toLocaleDateString('en-US', { 
+        return date.toLocaleDateString('es-ES', { 
             month: 'short', 
             day: 'numeric' 
         });
@@ -108,8 +108,8 @@ const AdminDashboard = () => {
                             <Shield className="w-6 h-6 text-white" />
                         </div>
                         <div>
-                            <h1 className="text-xl font-bold font-heading text-slate-900">Admin Dashboard</h1>
-                            <p className="text-sm text-slate-500">Parking Control System</p>
+                            <h1 className="text-xl font-bold font-heading text-slate-900">Panel de Administración</h1>
+                            <p className="text-sm text-slate-500">Sistema de Control de Estacionamiento</p>
                         </div>
                     </div>
                     <div className="flex items-center gap-4">
@@ -121,7 +121,7 @@ const AdminDashboard = () => {
                             data-testid="refresh-data-btn"
                         >
                             <RefreshCw className="w-4 h-4 mr-2" />
-                            Refresh
+                            Actualizar
                         </Button>
                         <div className="flex items-center gap-2 text-sm text-slate-600">
                             <span>{user?.name}</span>
@@ -148,7 +148,7 @@ const AdminDashboard = () => {
                         <CardContent className="p-6">
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <p className="text-sm text-slate-500 font-medium">Total Capacity</p>
+                                    <p className="text-sm text-slate-500 font-medium">Capacidad Total</p>
                                     <p className="text-3xl font-bold text-slate-900 mt-1" data-testid="total-capacity">
                                         {stats?.capacity || parkingStatus.capacity}
                                     </p>
@@ -165,11 +165,11 @@ const AdminDashboard = () => {
                         <CardContent className="p-6">
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <p className="text-sm text-slate-500 font-medium">Occupied Spaces</p>
+                                    <p className="text-sm text-slate-500 font-medium">Espacios Ocupados</p>
                                     <p className="text-3xl font-bold text-orange-600 mt-1" data-testid="occupied-spaces">
                                         {stats?.occupied || parkingStatus.occupied}
                                     </p>
-                                    <p className="text-xs text-slate-400 mt-1">{occupancyPercentage}% full</p>
+                                    <p className="text-xs text-slate-400 mt-1">{occupancyPercentage}% lleno</p>
                                 </div>
                                 <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
                                     <Car className="w-6 h-6 text-orange-600" />
@@ -183,7 +183,7 @@ const AdminDashboard = () => {
                         <CardContent className="p-6">
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <p className="text-sm text-slate-500 font-medium">Available Spaces</p>
+                                    <p className="text-sm text-slate-500 font-medium">Espacios Disponibles</p>
                                     <p className="text-3xl font-bold text-green-600 mt-1" data-testid="available-spaces">
                                         {stats?.available || parkingStatus.available}
                                     </p>
@@ -200,11 +200,11 @@ const AdminDashboard = () => {
                         <CardContent className="p-6">
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <p className="text-sm text-slate-500 font-medium">Active Tickets</p>
+                                    <p className="text-sm text-slate-500 font-medium">Tickets Activos</p>
                                     <p className="text-3xl font-bold text-blue-600 mt-1" data-testid="active-tickets">
                                         {stats?.active_tickets || 0}
                                     </p>
-                                    <p className="text-xs text-slate-400 mt-1">Ready for entry</p>
+                                    <p className="text-xs text-slate-400 mt-1">Listos para entrar</p>
                                 </div>
                                 <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
                                     <Ticket className="w-6 h-6 text-blue-600" />
@@ -219,7 +219,7 @@ const AdminDashboard = () => {
                     <CardHeader className="pb-4">
                         <CardTitle className="text-lg font-heading flex items-center gap-2">
                             <AlertTriangle className="w-5 h-5 text-orange-500" />
-                            Parking Controls
+                            Controles del Estacionamiento
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
@@ -231,12 +231,12 @@ const AdminDashboard = () => {
                             <div className="flex items-center justify-between">
                                 <div>
                                     <h3 className="text-lg font-semibold text-slate-900">
-                                        Parking Status
+                                        Estado del Estacionamiento
                                     </h3>
                                     <p className="text-sm text-slate-600 mt-1">
                                         {parkingStatus.is_closed 
-                                            ? 'Parking is closed. New registrations are disabled.'
-                                            : 'Parking is open. Accepting new registrations.'}
+                                            ? 'El estacionamiento está cerrado. Los nuevos registros están deshabilitados.'
+                                            : 'El estacionamiento está abierto. Aceptando nuevos registros.'}
                                     </p>
                                 </div>
                                 <div className="flex items-center gap-4">
@@ -249,11 +249,11 @@ const AdminDashboard = () => {
                                         }`}
                                         data-testid="parking-status-badge"
                                     >
-                                        {parkingStatus.is_closed ? 'CLOSED' : 'OPEN'}
+                                        {parkingStatus.is_closed ? 'CERRADO' : 'ABIERTO'}
                                     </Badge>
                                     <div className="flex items-center gap-2">
                                         <span className="text-sm text-slate-600">
-                                            {parkingStatus.is_closed ? 'Closed' : 'Open'}
+                                            {parkingStatus.is_closed ? 'Cerrado' : 'Abierto'}
                                         </span>
                                         <Switch
                                             checked={!parkingStatus.is_closed}
@@ -273,25 +273,25 @@ const AdminDashboard = () => {
                     <CardHeader className="pb-4">
                         <CardTitle className="text-lg font-heading flex items-center gap-2">
                             <Clock className="w-5 h-5 text-blue-500" />
-                            Recent Activity
+                            Actividad Reciente
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
                         {logs.length === 0 ? (
                             <div className="text-center py-12 text-slate-500">
                                 <Car className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                                <p>No activity recorded yet</p>
+                                <p>Aún no hay actividad registrada</p>
                             </div>
                         ) : (
                             <div className="overflow-x-auto">
                                 <Table>
                                     <TableHeader>
                                         <TableRow className="bg-slate-50">
-                                            <TableHead className="font-semibold">Status</TableHead>
-                                            <TableHead className="font-semibold">License Plate</TableHead>
-                                            <TableHead className="font-semibold">Name</TableHead>
-                                            <TableHead className="font-semibold">Time</TableHead>
-                                            <TableHead className="font-semibold">Guard</TableHead>
+                                            <TableHead className="font-semibold">Estado</TableHead>
+                                            <TableHead className="font-semibold">Placa</TableHead>
+                                            <TableHead className="font-semibold">Nombre</TableHead>
+                                            <TableHead className="font-semibold">Hora</TableHead>
+                                            <TableHead className="font-semibold">Guardia</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
@@ -302,7 +302,7 @@ const AdminDashboard = () => {
                                                         variant="default" 
                                                         className="bg-green-100 text-green-700"
                                                     >
-                                                        Entry
+                                                        Entrada
                                                     </Badge>
                                                 </TableCell>
                                                 <TableCell>

@@ -1,0 +1,55 @@
+{
+  "summary": "Tested Stripe payment integration, Spanish UI translation, email field on registration, and PaymentSuccessPage. 20/21 backend tests passed. Frontend flow (registration -> /payment/:id -> 'Pagar $11.50' -> POST /api/checkout/session) works and returns a real Stripe URL. CRITICAL: GET /api/checkout/status/{session_id} returns HTTP 500 - emergentintegrations library cannot retrieve a session it just created (Stripe responds 'No such checkout.session'). This breaks the PaymentSuccessPage polling and prevents marking tickets as paid via the polling fallback. Webhook is the only path that can mark tickets paid, but webhook handler also logs 'Unexpected error processing webhook: type'.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "GET /api/checkout/status/{session_id}", "issue": "Returns 500 InvalidRequestError 'No such checkout.session' for sessions that were just created via POST /api/checkout/session using the same STRIPE_API_KEY=sk_test_emergent. emergentintegrations.payments.stripe.checkout.CheckoutError: Failed to retrieve session status. This breaks PaymentSuccessPage polling - users will see 'Tiempo de espera agotado' even after a successful Stripe payment.", "priority": "CRITICAL"},
+      {"endpoint": "POST /api/webhook/stripe", "issue": "Server log shows 'Webhook error: Unexpected error processing webhook: type' (KeyError 'type') when an empty/invalid body is posted. Needs proper signature validation + error handling. Webhook is the only fallback to mark tickets paid since status endpoint is broken.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "POST /api/tickets", "issue": "When email is omitted, response stores '' instead of null (cosmetic; pydantic ticket.email defaults to None but server writes ticket.email or '')."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "PaymentSuccessPage polling", "issue": "Will never reach success state in current environment because GET /api/checkout/status/{session_id} always 500s. After 8 attempts the page shows 'Tiempo de espera agotado'. End-user payment confirmation is blocked by the backend bug above.", "affected_selectors": ["[data-testid=\"payment-checking\"]", "[data-testid=\"payment-success\"]"]}
+    ],
+    "design_issues": [
+      {"screen": "LoginPage", "issues": ["React warning: 'Cannot update a component while rendering a different component' originating from LoginPage. Likely a setState during render or a Navigate during render. Non-blocking but should be fixed."]}
+    ]
+  },
+  "passed_tests": [
+    "Driver registration with name+email+plate -> redirects to /payment/:ticketId (Spanish UI)",
+    "Payment page shows ticket info and 'Pagar $11.50' button",
+    "POST /api/checkout/session creates a real Stripe session (URL contains stripe.com)",
+    "POST /api/checkout/session returns 404 for invalid ticket, 400 for already-paid ticket",
+    "POST /api/webhook/stripe endpoint exists (no 404)",
+    "Admin login admin@parking.com/admin123 -> /admin",
+    "Guard login guard@parking.com/guard123 -> /guard",
+    "Admin stats, logs, parking toggle (RBAC enforced - guard receives 403)",
+    "Full guard flow: create -> verify(unpaid) -> pay -> verify(valid) -> allow-access -> already-used",
+    "JWT httpOnly cookie auth, /api/auth/me requires auth",
+    "PaymentSuccessPage renders 'Verificando Pago...' checking state correctly"
+  ],
+  "test_report_links": ["/app/backend/tests/backend_test.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "INVESTIGATE Stripe status endpoint: emergentintegrations creates a session that Stripe immediately reports as 'No such checkout.session' on retrieve. Possible causes: (a) emergentintegrations may proxy create through an Emergent-managed account but the retrieve uses sk_test_emergent against the real Stripe API (account mismatch), (b) the lib may need a different way to retrieve. Try calling stripe_checkout.get_checkout_status right after create in a small repro; also verify STRIPE_API_KEY value is not a placeholder. Without this fix, the entire payment-success polling flow is broken.",
+    "Harden POST /api/webhook/stripe: catch KeyError 'type' and missing signature gracefully, return 400 instead of generic error log.",
+    "Fix React 'setState during render' warning in LoginPage (likely Navigate inside render based on a state change).",
+    "Optionally store email as None when not provided (cosmetic)."
+  ],
+  "critical_code_review_comments": [
+    "server.py line 214: 'email': ticket.email or '' converts None to empty string. Prefer storing as ticket.email (None) for cleaner data.",
+    "server.py /api/webhook/stripe: webhook does not validate Stripe-Signature properly when missing - currently returns 200 with error message which is wrong shape for Stripe to retry.",
+    "server.py is 605 lines - approaching the 700 line limit for splitting into modules (auth.py, tickets.py, payments.py, admin.py).",
+    "STRIPE_API_KEY=sk_test_emergent in /app/backend/.env appears to be a placeholder/proxy key; if intended for emergentintegrations proxy, verify create+retrieve both go through same proxy."
+  ],
+  "updated_files": ["/app/backend/tests/backend_test.py"],
+  "success_rate": {"backend": "95% (20/21)", "frontend": "100% of testable flows (Stripe redirect not followed)"},
+  "test_credentials": "admin@parking.com/admin123, guard@parking.com/guard123 (in /app/memory/test_credentials.md)",
+  "seed_data_creation": "Created test tickets with TEST_ prefix in full_name. No cleanup added (idempotent).",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Old /app/backend_test.py (root) is stale; new pytest suite is at /app/backend/tests/backend_test.py. Stripe status endpoint blocks the success flow - retest by hitting POST /api/checkout/session then GET /api/checkout/status/{session_id} with the returned session_id; expect 200 (currently 500). For end-to-end Stripe payment, you'd need to actually complete a checkout in browser using a Stripe test card (e.g., 4242 4242 4242 4242).",
+  "rca of the issue": "POST /api/checkout/session returns success with a session_id like 'cs_test_a1...'. Immediately calling GET /api/checkout/status/{session_id} causes emergentintegrations -> stripe.checkout.Session.retrieve(id) which returns 'No such checkout.session' from Stripe. The created session does not exist on the Stripe account associated with sk_test_emergent. Hypothesis: emergentintegrations.create_checkout_session may use an Emergent-managed proxy/account, while get_checkout_status calls stripe SDK directly with sk_test_emergent, causing account mismatch. Reproduction: 1) curl POST /api/checkout/session with valid ticket_id and origin_url; 2) capture session_id; 3) curl GET /api/checkout/status/{session_id} -> 500. Mitigation: confirm with emergentintegrations docs how get_checkout_status should be invoked, or replace sk_test_emergent with a real Stripe test secret."
+}

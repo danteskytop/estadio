@@ -17,7 +17,8 @@ const RegistrationPage = () => {
     const { parkingStatus } = useParking();
     const [formData, setFormData] = useState({
         full_name: '',
-        license_plate: ''
+        license_plate: '',
+        email: ''
     });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -29,10 +30,10 @@ const RegistrationPage = () => {
 
         try {
             const response = await axios.post(`${API}/tickets`, formData);
-            toast.success('Registration successful!');
+            toast.success('¡Registro exitoso!');
             navigate(`/payment/${response.data.id}`);
         } catch (err) {
-            const message = err.response?.data?.detail || 'Registration failed. Please try again.';
+            const message = err.response?.data?.detail || 'Error en el registro. Por favor, inténtelo de nuevo.';
             setError(message);
             toast.error(message);
         } finally {
@@ -60,20 +61,20 @@ const RegistrationPage = () => {
                         <span className="text-2xl font-bold font-heading">ParkQR</span>
                     </div>
                     <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight mb-4 font-heading">
-                        Smart Parking<br />Access Control
+                        Control de Acceso<br />Inteligente
                     </h1>
                     <p className="text-lg text-blue-100 max-w-md">
-                        Register your vehicle, make a quick payment, and get instant QR access to our secure parking facility.
+                        Registre su vehículo, realice un pago rápido y obtenga acceso instantáneo con código QR a nuestro estacionamiento seguro.
                     </p>
                     <div className="mt-8 flex items-center gap-6">
                         <div className="text-center">
                             <div className="text-3xl font-bold">{parkingStatus.available}</div>
-                            <div className="text-sm text-blue-200">Spots Available</div>
+                            <div className="text-sm text-blue-200">Espacios Disponibles</div>
                         </div>
                         <div className="w-px h-12 bg-white/30" />
                         <div className="text-center">
                             <div className="text-3xl font-bold">{parkingStatus.capacity}</div>
-                            <div className="text-sm text-blue-200">Total Capacity</div>
+                            <div className="text-sm text-blue-200">Capacidad Total</div>
                         </div>
                     </div>
                 </div>
@@ -91,7 +92,7 @@ const RegistrationPage = () => {
                             <span className="text-xl font-bold font-heading text-slate-900">ParkQR</span>
                         </div>
                         <h1 className="text-2xl font-bold font-heading text-slate-900">
-                            Register Your Vehicle
+                            Registre Su Vehículo
                         </h1>
                     </div>
 
@@ -100,8 +101,8 @@ const RegistrationPage = () => {
                             <AlertCircle className="h-4 w-4" />
                             <AlertDescription>
                                 {parkingStatus.is_closed 
-                                    ? 'Parking is currently closed for new registrations.'
-                                    : 'Parking is full. Please try again later.'}
+                                    ? 'El estacionamiento está cerrado para nuevos registros.'
+                                    : 'El estacionamiento está lleno. Por favor, inténtelo más tarde.'}
                             </AlertDescription>
                         </Alert>
                     )}
@@ -109,10 +110,10 @@ const RegistrationPage = () => {
                     <Card className="border-slate-200 shadow-none">
                         <CardHeader className="pb-4">
                             <CardTitle className="text-2xl font-heading hidden lg:block">
-                                Register Your Vehicle
+                                Registre Su Vehículo
                             </CardTitle>
                             <CardDescription>
-                                Enter your details to get parking access
+                                Ingrese sus datos para obtener acceso al estacionamiento
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -126,12 +127,12 @@ const RegistrationPage = () => {
 
                                 <div className="space-y-2">
                                     <Label htmlFor="full_name" className="text-slate-700">
-                                        Full Name
+                                        Nombre Completo
                                     </Label>
                                     <Input
                                         id="full_name"
                                         data-testid="full-name-input"
-                                        placeholder="John Doe"
+                                        placeholder="Juan Pérez"
                                         value={formData.full_name}
                                         onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
                                         required
@@ -141,8 +142,24 @@ const RegistrationPage = () => {
                                 </div>
 
                                 <div className="space-y-2">
+                                    <Label htmlFor="email" className="text-slate-700">
+                                        Correo Electrónico <span className="text-slate-400 text-xs">(opcional)</span>
+                                    </Label>
+                                    <Input
+                                        id="email"
+                                        type="email"
+                                        data-testid="email-input"
+                                        placeholder="correo@ejemplo.com"
+                                        value={formData.email}
+                                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                                        className="h-12 border-slate-300 focus:border-blue-500 focus:ring-blue-500"
+                                        disabled={isParkingUnavailable}
+                                    />
+                                </div>
+
+                                <div className="space-y-2">
                                     <Label htmlFor="license_plate" className="text-slate-700">
-                                        License Plate
+                                        Placa del Vehículo
                                     </Label>
                                     <Input
                                         id="license_plate"
@@ -165,10 +182,10 @@ const RegistrationPage = () => {
                                     {loading ? (
                                         <>
                                             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                                            Processing...
+                                            Procesando...
                                         </>
                                     ) : (
-                                        'Continue to Payment'
+                                        'Continuar al Pago'
                                     )}
                                 </Button>
                             </form>
@@ -176,7 +193,7 @@ const RegistrationPage = () => {
                     </Card>
 
                     <p className="mt-6 text-center text-sm text-slate-500">
-                        Staff? <a href="/login" className="text-blue-600 hover:underline font-medium">Login here</a>
+                        ¿Personal? <a href="/login" className="text-blue-600 hover:underline font-medium">Iniciar sesión aquí</a>
                     </p>
                 </div>
             </div>
